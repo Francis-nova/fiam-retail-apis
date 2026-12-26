@@ -408,6 +408,11 @@ Request/response bodies are **not** logged by default. A route logs only the
 fields named in its `@LogFields(...)`; naming a sensitive one (`pin`,
 `phoneNumber`, `accountNumber`...) stops the service from starting.
 
+Calls to VFD, StableStack, QoreID, Termii and OneSignal go through
+`providerFetch`, which logs the request and the reply. Every field is listed by
+name, but only those in its `VISIBLE` list show their value. Use it for any new
+provider. Emails (ZeptoMail) use their own client and are not covered.
+
 ### The log server (VictoriaLogs, 1 CPU / 1 GB RAM / 20 GB disk)
 
 Open source (Apache 2.0), one program, with a built-in web page. Use its own
@@ -504,6 +509,7 @@ still has them); Slack error alerts are independent.
 - Failed requests: `deployment.environment:production "request errored"`
 - Slow requests: `responseTime:>2000`
 - Approved request/response fields: `context:Exchange`
+- Provider calls: `context:Provider`, or one provider: `provider:VFD`
 - One service: `service:payment`
 
 Traces and metrics are off because VictoriaLogs stores logs only. For a backend
