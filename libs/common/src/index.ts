@@ -13,3 +13,4 @@ export * from './observability/slack-error-reporter';
 export * from './database/pg-ssl';
 export * from './observability/logger.module';
 export * from './observability/request-context';
+export * from './observability/log-fields.interceptor';

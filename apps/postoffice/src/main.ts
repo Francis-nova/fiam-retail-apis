@@ -1,3 +1,4 @@
+import '@app/common/observability/telemetry'; // must stay first
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger as PinoLogger } from 'nestjs-pino';

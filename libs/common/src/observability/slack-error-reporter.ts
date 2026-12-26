@@ -1,5 +1,5 @@
 import { getRequestId } from './request-context';
-import { safeJson } from '../logging/redact';
+import { safeJson, sanitizeText } from '../logging/redact';
 
 // Posts server errors to a Slack channel through an incoming webhook
 // (SLACK_WEBHOOK_ERRORS). Unset = does nothing at all. Fire-and-forget: a
@@ -7,7 +7,7 @@ import { safeJson } from '../logging/redact';
 //
 // These APIs handle PINs, identity numbers and account numbers, so what leaves
 // the server is deliberately narrow: service, route (no query string), request
-// id, user id, the error and its stack trace, run through sanitizeForSlack().
+// id, user id, the error and its stack trace, run through sanitizeText().
 // Request bodies and headers are never included.
 
 export interface ErrorContext {
@@ -29,21 +29,6 @@ let service = 'unknown';
 const seen = new Map<string, { at: number; suppressed: number }>();
 let windowStart = 0;
 let windowCount = 0;
-
-// Strips what could identify a customer or unlock something: credentials in
-// URLs, bearer tokens, JWTs, emails and long digit runs (BVN, NIN, phone and
-// account numbers). Digits inside ids like a UUID are left alone.
-export function sanitizeForSlack(text: string): string {
-  return text
-    .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, '$1[credentials]@')
-    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [token]')
-    .replace(
-      /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
-      '[jwt]',
-    )
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
-    .replace(/(?<![\w-])\d{10,}(?![\w-])/g, '[digits]');
-}
 
 // Library frames bury the application's own code, and the length cap could cut
 // the useful part off: keep the first line (the error) and every frame that
@@ -140,8 +125,8 @@ export function reportErrorToSlack(err: unknown, ctx: ErrorContext = {}): void {
   if (!webhookUrl()) return;
   try {
     const { name, message, stack } = describe(err);
-    const cleanMessage = clip(sanitizeForSlack(message), MAX_MESSAGE);
-    const cleanStack = clip(sanitizeForSlack(trimStack(stack)), MAX_STACK);
+    const cleanMessage = clip(sanitizeText(message), MAX_MESSAGE);
+    const cleanStack = clip(sanitizeText(trimStack(stack)), MAX_STACK);
     const firstFrame =
       stack.split('\n').find((l) => l.trim().startsWith('at ')) ?? '';
     const fingerprint = [
@@ -187,7 +172,7 @@ export function reportIssueToSlack(
   try {
     const body = Object.entries(details)
       .filter(([, v]) => v !== null && v !== undefined && v !== '')
-      .map(([k, v]) => `• ${k}: ${clip(sanitizeForSlack(String(v)), 300)}`);
+      .map(([k, v]) => `• ${k}: ${clip(sanitizeText(String(v)), 300)}`);
     const fingerprint = [service, title, ...body].join('|');
     const { send, held } = allow(fingerprint, Date.now());
     if (!send) return;
