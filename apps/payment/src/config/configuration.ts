@@ -35,7 +35,33 @@ export interface PaymentConfig {
     // Raw config strings (e.g. 'vfd'), same lowercase convention as
     // SMS_PROVIDER/KYC_PROVIDER — mapped to PaymentProviderKey by
     // PaymentProviderRegistryService, not here.
-    providerByCurrency: Record<CurrencyCode, string>;
+    // Only bank-account currencies (NGN). Stablecoins don't go through the
+    // provider registry; see `stablestack` below.
+    providerByCurrency: Partial<Record<CurrencyCode, string>>;
+  };
+  // Customer-facing stablecoins on/off. Off = /crypto/* refuses, /wallets/me
+  // and /features hide USDT/USDC. Provider webhooks keep working so in-flight
+  // deposits/withdrawals still settle.
+  stablecoin: {
+    enabled: boolean;
+  };
+  // USDC/USDT wallets (apps/payment/src/crypto). Blank apiKey = crypto is off.
+  stablestack: {
+    baseUrl: string;
+    apiKey: string;
+    // The webhook endpoint's signing secret from the StableStack dashboard.
+    webhookSecret: string;
+    // Fiam's markup on StableStack's NGN rate, in percent ("1" = 1%). The
+    // rate customers see is StableStack's rate less this.
+    ngnMarkupPercent: string;
+    // Fiam's VFD pool account: StableStack pays converted naira here and we
+    // credit the customer's naira wallet. Blank accountNumber = convert is off.
+    ngnPool: {
+      accountNumber: string;
+      bankCode: string;
+      bankName: string;
+      accountName: string;
+    };
   };
   // One Slack incoming webhook per channel; blank = that feed is off.
   slack: {
@@ -97,6 +123,24 @@ export default (): PaymentConfig => ({
     // map when those currencies launch — one env var + one entry.
     providerByCurrency: {
       [CurrencyCode.NGN]: process.env.PAYMENT_PROVIDER_NGN ?? 'vfd',
+    },
+  },
+  stablecoin: {
+    // Off unless explicitly 'true'.
+    enabled: process.env.STABLECOIN_ENABLED?.trim().toLowerCase() === 'true',
+  },
+  stablestack: {
+    baseUrl:
+      process.env.STABLESTACK_BASE_URL?.trim() ||
+      'https://api-staging.stablestack.com/api',
+    apiKey: process.env.STABLESTACK_API_KEY ?? '',
+    webhookSecret: process.env.STABLESTACK_WEBHOOK_SECRET ?? '',
+    ngnMarkupPercent: process.env.CRYPTO_NGN_MARKUP_PERCENT?.trim() || '1',
+    ngnPool: {
+      accountNumber: process.env.CRYPTO_NGN_POOL_ACCOUNT_NUMBER?.trim() ?? '',
+      bankCode: process.env.CRYPTO_NGN_POOL_BANK_CODE?.trim() ?? '',
+      bankName: process.env.CRYPTO_NGN_POOL_BANK_NAME?.trim() ?? '',
+      accountName: process.env.CRYPTO_NGN_POOL_ACCOUNT_NAME?.trim() ?? '',
     },
   },
   slack: {

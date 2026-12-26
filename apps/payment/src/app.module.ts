@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { RateLimitModule, AppLoggerModule } from '@app/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
-import { AppController } from './app.controller';
+import { FeaturesController, AppController } from './app.controller';
 import configuration, { PaymentConfig } from './config/configuration';
 import { validate } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
@@ -16,6 +16,7 @@ import { PayoutsModule } from './payouts/payouts.module';
 import { BillsModule } from './bills/bills.module';
 import { TreasuryModule } from './treasury/treasury.module';
 import { InternalModule } from './internal/internal.module';
+import { CryptoModule } from './crypto/crypto.module';
 
 @Module({
   imports: [
@@ -47,7 +48,8 @@ import { InternalModule } from './internal/internal.module';
     BillsModule,
     TreasuryModule,
     InternalModule,
+    CryptoModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, FeaturesController],
 })
 export class AppModule {}

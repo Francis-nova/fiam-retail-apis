@@ -195,6 +195,18 @@ services:
       VFD_BANK_CODE: ${VFD_BANK_CODE:-999999}
       VFD_WALLET_NAME: ${VFD_WALLET_NAME:-ADL}
       BILLS_SERVICE_FEE: ${BILLS_SERVICE_FEE:-100}
+      # Customer-facing stablecoins; anything but "true" hides them in the app and refuses /crypto/*.
+      STABLECOIN_ENABLED: ${STABLECOIN_ENABLED:-false}
+      # StableStack (USDC/USDT wallets); blank API key = stablecoin endpoints return 503.
+      STABLESTACK_BASE_URL: ${STABLESTACK_BASE_URL:-https://api-staging.stablestack.com/api}
+      STABLESTACK_API_KEY: ${STABLESTACK_API_KEY:-}
+      STABLESTACK_WEBHOOK_SECRET: ${STABLESTACK_WEBHOOK_SECRET:-}
+      CRYPTO_NGN_MARKUP_PERCENT: ${CRYPTO_NGN_MARKUP_PERCENT:-1}
+      # Fiam's VFD pool account that stablecoin conversions pay naira into; blank = convert is off.
+      CRYPTO_NGN_POOL_ACCOUNT_NUMBER: ${CRYPTO_NGN_POOL_ACCOUNT_NUMBER:-}
+      CRYPTO_NGN_POOL_BANK_CODE: ${CRYPTO_NGN_POOL_BANK_CODE:-}
+      CRYPTO_NGN_POOL_BANK_NAME: ${CRYPTO_NGN_POOL_BANK_NAME:-}
+      CRYPTO_NGN_POOL_ACCOUNT_NAME: ${CRYPTO_NGN_POOL_ACCOUNT_NAME:-}
       # Slack incoming webhooks; blank = that feed is off.
       SLACK_WEBHOOK_PAYMENTS: ${SLACK_WEBHOOK_PAYMENTS:-}
       SLACK_WEBHOOK_POOL_BALANCE: ${SLACK_WEBHOOK_POOL_BALANCE:-}
