@@ -96,6 +96,10 @@ export class UsersService {
     await this.usersRepo.update(id, { phone });
   }
 
+  async setEngagementOptOut(id: string, optOut: boolean): Promise<void> {
+    await this.usersRepo.update(id, { engagementOptOut: optOut });
+  }
+
   async markPhoneVerified(id: string): Promise<void> {
     await this.usersRepo.update(id, { phoneVerifiedAt: new Date() });
   }

@@ -18,6 +18,7 @@ import { StaffModule } from './staff/staff.module';
 import { SettingsModule } from './settings/settings.module';
 import { ReconciliationModule } from './reconciliation/reconciliation.module';
 import { CommsModule } from './comms/comms.module';
+import { EngagementModule } from './engagement/engagement.module';
 import { HealthController } from './health/health.controller';
 
 @Module({
@@ -49,6 +50,7 @@ import { HealthController } from './health/health.controller';
     ReconciliationModule,
     SettingsModule,
     CommsModule,
+    EngagementModule,
   ],
   controllers: [HealthController],
 })

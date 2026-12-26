@@ -16,6 +16,7 @@ interface EnvVars {
   INTERNAL_API_KEY: string;
   RABBITMQ_URL: string;
   REDIS_URL: string;
+  ENGAGEMENT_MODE: 'off' | 'log' | 'send';
   ADMIN_TOTP_ENCRYPTION_KEY: string;
   ADMIN_TOTP_ISSUER: string;
   ADMIN_REQUIRE_2FA: 'true' | 'false';
@@ -44,6 +45,8 @@ export const envSchema = Joi.object<EnvVars>({
   RABBITMQ_URL: Joi.string().allow('').default(''),
   // Broadcast queue (BullMQ).
   REDIS_URL: Joi.string().default('redis://localhost:6379'),
+  // Customer nudges (engagement module): off | log (who, no sends) | send.
+  ENGAGEMENT_MODE: Joi.string().valid('off', 'log', 'send').default('log'),
   // Encrypts staff TOTP secrets at rest: `openssl rand -hex 32`. Losing or
   // rotating it makes every enrolled authenticator unreadable (re-enrol).
   ADMIN_TOTP_ENCRYPTION_KEY: Joi.string()
