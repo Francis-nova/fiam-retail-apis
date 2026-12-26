@@ -1,3 +1,4 @@
+import '@app/common/observability/telemetry'; // must stay first
 import { NestFactory } from '@nestjs/core';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -6,6 +7,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import {
   HttpExceptionFilter,
+  LogFieldsInterceptor,
   PAYMENT_ACCOUNT_PROVISIONING_QUEUE,
   initErrorTracking,
   requestContextMiddleware,
@@ -27,6 +29,7 @@ async function bootstrap() {
   hardenHttp(app);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalInterceptors(new LogFieldsInterceptor());
 
   const configService =
     app.get<ConfigService<PaymentConfig, true>>(ConfigService);

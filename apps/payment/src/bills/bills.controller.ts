@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import {
   Body,
   Controller,
@@ -71,11 +72,19 @@ export class BillsController {
 
   // Meter / smartcard check before the customer commits.
   @Post('validate')
+  @LogFields({
+    request: ['billerId', 'divisionId', 'productId', 'paymentItem'],
+    response: ['valid'],
+  })
   validate(@Body() dto: ValidateCustomerDto) {
     return this.billsService.validateCustomer(dto);
   }
 
   @Post('pay')
+  @LogFields({
+    request: ['billerId', 'divisionId', 'productId', 'paymentItem', 'amount'],
+    response: ['id', 'reference', 'status', 'amount', 'fee', 'billType'],
+  })
   pay(@CurrentUser() user: AuthenticatedUser, @Body() dto: PayBillDto) {
     return this.billsService.payBill(user.userId, dto);
   }

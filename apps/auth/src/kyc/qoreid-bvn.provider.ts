@@ -12,7 +12,7 @@ import {
   BvnVerificationResult,
 } from './bvn-provider.interface';
 import { QoreIdTokenService } from './qoreid-token.service';
-import { safeJson } from '@app/common';
+import { providerFetch, safeJson } from '@app/common';
 
 interface QoreIdBvnResponse {
   status?: { state?: string; status?: string };
@@ -48,7 +48,8 @@ export class QoreIdBvnProvider implements BvnProvider {
     const { baseUrl } = this.configService.get('kyc.qoreid', { infer: true });
     const accessToken = await this.tokenService.getAccessToken();
 
-    const response = await fetch(
+    const response = await providerFetch(
+      'QoreID',
       `${baseUrl}/v1/ng/identities/bvn-basic/${encodeURIComponent(bvn)}`,
       {
         method: 'POST',

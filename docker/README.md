@@ -396,6 +396,126 @@ neutralised. Error tracking (Sentry) is off until `SENTRY_DSN` is set on the
 API services (and `VITE_SENTRY_DSN` + `SENTRY_ORIGIN` for the console); request
 bodies, headers and cookies are always stripped.
 
+## Observability (central logs)
+
+The four services send their logs to `OTEL_EXPORTER_OTLP_ENDPOINT`. Blank = off.
+Every request is logged with its method, path, status and time taken, plus a
+`trace_id` shared by every service the request touched. Customer data is
+removed before anything is sent
+(`libs/common/src/observability/telemetry-scrub.ts`).
+
+Request/response bodies are **not** logged by default. A route logs only the
+fields named in its `@LogFields(...)`; naming a sensitive one (`pin`,
+`phoneNumber`, `accountNumber`...) stops the service from starting.
+
+Calls to VFD, StableStack, QoreID, Termii and OneSignal go through
+`providerFetch`, which logs the request and the reply. Every field is listed by
+name, but only those in its `VISIBLE` list show their value. Use it for any new
+provider. Emails (ZeptoMail) use their own client and are not covered.
+
+### The log server (VictoriaLogs, 1 CPU / 1 GB RAM / 20 GB disk)
+
+Open source (Apache 2.0), one program, with a built-in web page. Use its own
+server, in the **same private network** as the app servers. `10.0.0.5` below
+stands for its private IP. As root:
+
+```bash
+V=v1.57.0; F=victoria-logs-linux-amd64-$V
+cd "$(mktemp -d)"
+U=https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/$V
+curl -fsSLO $U/$F.tar.gz && curl -fsSLO $U/${F}_checksums.txt
+sha256sum --ignore-missing -c ${F}_checksums.txt   # must say OK
+tar xzf $F.tar.gz && install -m 755 victoria-logs-prod /usr/local/bin/victoria-logs
+
+useradd --system --shell /usr/sbin/nologin victorialogs
+(umask 077; openssl rand -hex 24 > /etc/victoria-logs.password)
+chown victorialogs /etc/victoria-logs.password
+
+cat > /etc/systemd/system/victoria-logs.service <<'UNIT'
+[Unit]
+Description=VictoriaLogs
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=victorialogs
+StateDirectory=victoria-logs
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/victoria-logs \
+  -storageDataPath=/var/lib/victoria-logs \
+  -httpListenAddr=10.0.0.5:9428 \
+  -retentionPeriod=30d \
+  -retention.maxDiskSpaceUsageBytes=12GiB \
+  -memory.allowedBytes=400MiB \
+  -httpAuth.username=fiam \
+  -httpAuth.password=file:///etc/victoria-logs.password
+MemoryMax=750M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload && systemctl enable --now victoria-logs
+systemctl status victoria-logs --no-pager
+```
+
+It listens on the private IP only, so it is never on the internet. Also attach a
+Hetzner Cloud Firewall that allows only SSH from the team's IPs. Logs are kept 30
+days, or until they reach 12 GB, when the oldest days are deleted first.
+
+### Staging: on the app server itself
+
+Staging has little load, so VictoriaLogs runs on the staging server (installed
+2026-12-26). Same steps as above, with these differences in the unit:
+
+- `After=network-online.target docker.service`
+- `-httpListenAddr=172.18.0.1:9428`: the server's address on Docker's
+  `docker_gwbridge`. Containers reach it, the internet does not.
+- `-retention.maxDiskSpaceUsageBytes=5GiB -storage.minFreeDiskSpaceBytes=3GiB`,
+  `-memory.allowedBytes=200MiB`, `MemoryMax=500M`, `CPUQuota=50%` and
+  `OOMScoreAdjust=500`, so it gives way before the app does.
+
+Use `172.18.0.1` instead of `10.0.0.5` in the commands below. The password is in
+`/etc/victoria-logs.password` on the server.
+
+### Switch it on (staging first)
+
+1. In `docker/.env` on the app server:
+
+   ```bash
+   OTEL_EXPORTER_OTLP_ENDPOINT=http://10.0.0.5:9428/insert/opentelemetry
+   # printf 'fiam:<password>' | base64 -w0
+   OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20<that output>"
+   ```
+
+   `SENTRY_ENVIRONMENT` is the label that separates staging from production.
+2. Redeploy the stack the usual way, from a checkout whose `stack.yml` has the
+   `OTEL_*` lines (CI only changes the image, not the variables).
+3. Make a test sign-up, transfer and bill payment, then search the logs for that
+   phone number, email, account number and name. Finding any is a bug: fix it
+   before production.
+
+To switch off, blank the endpoint and redeploy. If the log server is down the
+services keep working and those logs are lost centrally (`docker service logs`
+still has them); Slack error alerts are independent.
+
+### Reading the logs
+
+`ssh -L 9428:10.0.0.5:9428 <user>@<log-server>`, then open
+<http://localhost:9428/select/vmui> (user `fiam`). Useful searches:
+
+- One request, across services: `trace_id:"<id>"` (copy it from any of its lines)
+- Failed requests: `deployment.environment:production "request errored"`
+- Slow requests: `responseTime:>2000`
+- Approved request/response fields: `context:Exchange`
+- Provider calls: `context:Provider`, or one provider: `provider:VFD`
+- One service: `service:payment`
+
+Traces and metrics are off because VictoriaLogs stores logs only. For a backend
+that takes them (e.g. SigNoz, 4 GB RAM or more), set `OTEL_TRACES_EXPORTER=otlp`
+and `OTEL_METRICS_EXPORTER=otlp`.
+
 ## Production checklist (admin console)
 
 Nothing below exists yet; staging values are the only ones in the repo.

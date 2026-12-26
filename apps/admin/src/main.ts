@@ -1,3 +1,4 @@
+import '@app/common/observability/telemetry'; // must stay first
 import { NestFactory } from '@nestjs/core';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import {
   HttpExceptionFilter,
+  LogFieldsInterceptor,
   hardenHttp,
   swaggerEnabled,
   initErrorTracking,
@@ -25,6 +27,7 @@ async function bootstrap() {
   hardenHttp(app);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalInterceptors(new LogFieldsInterceptor());
 
   const config = app.get<ConfigService<AdminConfig, true>>(ConfigService);
 

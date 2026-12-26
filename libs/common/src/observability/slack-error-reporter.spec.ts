@@ -3,13 +3,13 @@ import {
   reportErrorToSlack,
   reportIssueToSlack,
   resetSlackErrorReporterForTests,
-  sanitizeForSlack,
   trimStack,
 } from './slack-error-reporter';
+import { sanitizeText } from '../logging/redact';
 
-describe('sanitizeForSlack', () => {
+describe('sanitizeText', () => {
   it('removes credentials, tokens, emails and long digit runs', () => {
-    const out = sanitizeForSlack(
+    const out = sanitizeText(
       'connect postgres://admin:hunter2@db:5432/x failed for a.b@c.com ' +
         'Bearer abc.def.ghi bvn 22412345678 acct 0123456789 ' +
         'jwt eyJhbGciOi.eyJzdWIiOiIx.sig',
@@ -28,7 +28,7 @@ describe('sanitizeForSlack', () => {
   });
 
   it('keeps ids and short numbers that help debugging', () => {
-    const out = sanitizeForSlack(
+    const out = sanitizeText(
       'tx 8f4e2c1a-0000-4b3d-9d5e-123456789012 ref ADLB541767627 line 42',
     );
     expect(out).toContain('8f4e2c1a-0000-4b3d-9d5e-123456789012');

@@ -104,6 +104,14 @@ services:
     environment:
       SLACK_WEBHOOK_ERRORS: ${SLACK_WEBHOOK_ERRORS:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      # Central logs (docker/README.md, Observability); blank endpoint = off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-none}
+      OTEL_NODE_RESOURCE_DETECTORS: env
+      OTEL_SERVICE_NAME: fiam-auth
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${SENTRY_ENVIRONMENT:-unknown}
       NODE_ENV: production
       # Rate-limit counters (shared, survive restarts).
       REDIS_URL: redis://redis:6379
@@ -175,6 +183,14 @@ services:
     environment:
       SLACK_WEBHOOK_ERRORS: ${SLACK_WEBHOOK_ERRORS:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      # Central logs (docker/README.md, Observability); blank endpoint = off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-none}
+      OTEL_NODE_RESOURCE_DETECTORS: env
+      OTEL_SERVICE_NAME: fiam-payment
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${SENTRY_ENVIRONMENT:-unknown}
       NODE_ENV: production
       PAYMENT_PORT: 7003
       PAYMENT_DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/fiam_payment
@@ -237,6 +253,14 @@ services:
     environment:
       SLACK_WEBHOOK_ERRORS: ${SLACK_WEBHOOK_ERRORS:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      # Central logs (docker/README.md, Observability); blank endpoint = off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-none}
+      OTEL_NODE_RESOURCE_DETECTORS: env
+      OTEL_SERVICE_NAME: fiam-postoffice
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${SENTRY_ENVIRONMENT:-unknown}
       NODE_ENV: production
       POSTOFFICE_PORT: 7002
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD}@rabbitmq:5672
@@ -273,6 +297,14 @@ services:
     environment:
       SLACK_WEBHOOK_ERRORS: ${SLACK_WEBHOOK_ERRORS:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      # Central logs (docker/README.md, Observability); blank endpoint = off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-none}
+      OTEL_NODE_RESOURCE_DETECTORS: env
+      OTEL_SERVICE_NAME: fiam-admin
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=${SENTRY_ENVIRONMENT:-unknown}
       NODE_ENV: production
       ADMIN_PORT: 7004
       # Blank = no IP restriction. Set to the office/VPN egress IPs or CIDRs.

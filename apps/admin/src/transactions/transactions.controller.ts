@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import {
   Controller,
   Get,
@@ -114,6 +115,7 @@ export class TransactionsController {
   // Asks the provider where a stuck payout stands. It never guesses: an
   // unanswered query changes nothing, and only a definitive FAILED refunds.
   @Post(':id/requery')
+  @LogFields({ response: ['outcome', 'status', 'providerStatusCode'] })
   @HttpCode(200)
   @Roles(StaffRole.FINANCE)
   async requery(

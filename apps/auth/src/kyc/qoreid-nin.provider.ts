@@ -12,7 +12,7 @@ import {
   NinVerificationResult,
 } from './nin-provider.interface';
 import { QoreIdTokenService } from './qoreid-token.service';
-import { safeJson } from '@app/common';
+import { providerFetch, safeJson } from '@app/common';
 
 interface QoreIdNinResponse {
   status?: { state?: string; status?: string };
@@ -53,7 +53,8 @@ export class QoreIdNinProvider implements NinProvider {
     // entitled (the main project is refused with 403 "Forbidden resource").
     const accessToken = await this.tokenService.getAccessToken('liveness');
 
-    const response = await fetch(
+    const response = await providerFetch(
+      'QoreID',
       `${baseUrl}/v1/ng/identities/nin/${encodeURIComponent(nin)}`,
       {
         method: 'POST',

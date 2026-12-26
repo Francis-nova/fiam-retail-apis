@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import {
   Body,
   Controller,
@@ -47,6 +48,10 @@ export class PostingsController {
   }
 
   @Post()
+  @LogFields({
+    request: ['customerId', 'type', 'amount', 'sourceTransactionId'],
+    response: ['id', 'status'],
+  })
   @Roles(StaffRole.FINANCE)
   request(
     @Body() dto: CreatePostingDto,
@@ -57,6 +62,7 @@ export class PostingsController {
   }
 
   @Post(':id/approve')
+  @LogFields({ response: ['id', 'status'] })
   @HttpCode(200)
   @Roles(StaffRole.COMPLIANCE)
   approve(
@@ -69,6 +75,7 @@ export class PostingsController {
   }
 
   @Post(':id/reject')
+  @LogFields({ response: ['id', 'status'] })
   @HttpCode(200)
   @Roles(StaffRole.COMPLIANCE)
   reject(
@@ -81,6 +88,7 @@ export class PostingsController {
   }
 
   @Post(':id/cancel')
+  @LogFields({ response: ['id', 'status'] })
   @HttpCode(200)
   @Roles(StaffRole.FINANCE)
   cancel(
