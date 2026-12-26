@@ -3,10 +3,13 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
 import { SendMailClient } from 'zeptomail';
 import { PostofficeConfig } from '../config/configuration';
 import { EmailMessage, EmailProvider } from './email-provider.interface';
+import { LOGO_CID, TEMPLATES_DIR } from './template-renderer.service';
 
 // ZeptoMail Node SDK — https://www.npmjs.com/package/zeptomail
 // The SDK sends `token` through as the raw Authorization header value, so
@@ -16,9 +19,23 @@ import { EmailMessage, EmailProvider } from './email-provider.interface';
 export class ZeptomailEmailProvider implements EmailProvider {
   private readonly logger = new Logger(ZeptomailEmailProvider.name);
 
+  private readonly logoBase64 = this.loadLogo();
+
   constructor(
     private readonly configService: ConfigService<PostofficeConfig, true>,
   ) {}
+
+  // A missing logo shouldn't stop emails going out.
+  private loadLogo(): string | undefined {
+    try {
+      return readFileSync(join(TEMPLATES_DIR, 'fiam-logo.png')).toString(
+        'base64',
+      );
+    } catch (err) {
+      this.logger.error(`Email logo not found: ${(err as Error).message}`);
+      return undefined;
+    }
+  }
 
   async send(message: EmailMessage): Promise<void> {
     const { fromAddress, fromName, envLabel, zeptomail } =
@@ -50,6 +67,11 @@ export class ZeptomailEmailProvider implements EmailProvider {
           ? `[${envLabel}] ${message.subject}`
           : message.subject,
         htmlbody: message.html,
+        ...(this.logoBase64 && {
+          inline_images: [
+            { mime_type: 'image/png', content: this.logoBase64, cid: LOGO_CID },
+          ],
+        }),
       });
     } catch (err) {
       this.logger.error(`ZeptoMail send failed: ${(err as Error).message}`);
