@@ -262,9 +262,8 @@ export class KycDocumentsService {
     if (!user.ninVerifiedAt) {
       throw new BadRequestException('NIN has not been verified yet');
     }
-    if (!user.homeAddress) {
-      throw new BadRequestException('Add your home address');
-    }
+    // shortcut: home address isn't required yet because app 1.2.0 (in the stores) can't
+    // collect it; require it again once most customers are on 1.3.0.
 
     await this.usersService.setTierUpgradeStatus(
       userId,
