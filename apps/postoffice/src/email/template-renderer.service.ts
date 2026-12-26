@@ -4,8 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { PostofficeConfig } from '../config/configuration';
 import * as pug from 'pug';
 
-const FIAM_LOGO_URL =
-  'https://usefiam.com/wp-content/uploads/2024/11/Fiam-logo.png';
+// Sent inline with every email (see ZeptomailEmailProvider) so it can't break
+// when the website moves files, as the old usefiam.com WordPress URL did.
+export const LOGO_CID = 'fiam-logo';
+
+export const TEMPLATES_DIR = join(
+  process.cwd(),
+  'dist/apps/postoffice/email/templates',
+);
 
 @Injectable()
 export class TemplateRendererService {
@@ -16,10 +22,7 @@ export class TemplateRendererService {
   // output under apps/postoffice/apps/postoffice/src/...). Resolving from
   // process.cwd() — always apis/, the same assumption this app's
   // ConfigModule envFilePath makes — sidesteps that entirely.
-  private readonly templatesDir = join(
-    process.cwd(),
-    'dist/apps/postoffice/email/templates',
-  );
+  private readonly templatesDir = TEMPLATES_DIR;
 
   constructor(
     private readonly configService: ConfigService<PostofficeConfig, true>,
@@ -27,7 +30,7 @@ export class TemplateRendererService {
 
   render(templateName: string, locals: Record<string, unknown>): string {
     return pug.renderFile(join(this.templatesDir, `${templateName}.pug`), {
-      logoUrl: FIAM_LOGO_URL,
+      logoUrl: `cid:${LOGO_CID}`,
       year: new Date().getFullYear(),
       envLabel: this.configService.get('email', { infer: true }).envLabel,
       ...locals,

@@ -30,6 +30,8 @@ declare module 'zeptomail' {
     track_clicks?: boolean;
     track_opens?: boolean;
     client_reference?: string;
+    // Referenced from the HTML as src="cid:<cid>"; content is base64.
+    inline_images?: Array<{ mime_type: string; content: string; cid: string }>;
   }
 
   export class SendMailClient {

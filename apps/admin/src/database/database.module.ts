@@ -8,6 +8,7 @@ import { StaffRefreshToken } from '../auth/entities/staff-refresh-token.entity';
 import { StaffDevice } from '../auth/entities/staff-device.entity';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { Broadcast } from '../comms/entities/broadcast.entity';
+import { EngagementSend } from '../engagement/entities/engagement-send.entity';
 import { Posting } from '../postings/entities/posting.entity';
 
 @Module({
@@ -25,6 +26,7 @@ import { Posting } from '../postings/entities/posting.entity';
           AuditLog,
           Posting,
           Broadcast,
+          EngagementSend,
         ],
         migrations: [__dirname + '/migrations/*{.ts,.js}'],
         synchronize: false,

@@ -27,7 +27,7 @@
       "sourceRoot": "apps/postoffice/src",
       "compilerOptions": {
         "tsConfigPath": "apps/postoffice/tsconfig.app.json",
-        "assets": ["email/templates/**/*.pug"],
+        "assets": ["email/templates/**/*.pug", "email/templates/**/*.png"],
         "watchAssets": true
       }
     },

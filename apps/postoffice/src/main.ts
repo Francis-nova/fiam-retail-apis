@@ -11,6 +11,10 @@ import {
 } from '@app/common';
 import { AppModule } from './app.module';
 import { PostofficeConfig } from './config/configuration';
+import {
+  ensureDeadLetterQueue,
+  startQueueMonitor,
+} from './messaging/queue-health';
 
 async function bootstrap() {
   initErrorTracking('postoffice');
@@ -35,6 +39,7 @@ async function bootstrap() {
   const rabbitmqUrl = configService.get<string>('rabbitmq.url', {
     infer: true,
   });
+  await ensureDeadLetterQueue(rabbitmqUrl);
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {
@@ -48,10 +53,14 @@ async function bootstrap() {
       // process crashes mid-send, since RabbitMQ would already have
       // considered it delivered.
       noAck: false,
+      // Unacked messages per consumer. Without a cap one stalled consumer takes
+      // the whole queue as "unacked", which hides a backlog from the monitor.
+      prefetchCount: 10,
     },
   });
 
   await app.startAllMicroservices();
+  startQueueMonitor(rabbitmqUrl);
   const port = configService.get('port', { infer: true });
   await app.listen(port);
 
