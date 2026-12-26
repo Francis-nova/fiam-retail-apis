@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { PayoutsService } from './payouts.service';
@@ -14,6 +15,7 @@ export class PayoutsController {
   // Name-enquiry preview — no debit, no beneficiary save. Lets the client
   // show "Confirm transfer to <NAME>" before the customer commits.
   @Post('recipient')
+  @LogFields({ request: ['bankCode'], response: ['bankCode'] })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   resolveRecipient(@Body() dto: ResolveRecipientDto) {
@@ -24,6 +26,7 @@ export class PayoutsController {
   // confirms, without a full initiate call. Same query-param-string pattern
   // as TransactionsController's ?limit=.
   @Get('fee')
+  @LogFields({ request: ['amount'], response: ['amount', 'fee', 'total'] })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   calculateFee(
@@ -50,6 +53,10 @@ export class PayoutsController {
   }
 
   @Post()
+  @LogFields({
+    request: ['amount', 'bankCode', 'beneficiaryId'],
+    response: ['id', 'reference', 'status', 'amount', 'fee'],
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   initiate(

@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
   Body,
@@ -31,6 +32,16 @@ export class WebhooksController {
   // (processed, duplicate, unmatched account) returns 200, since VFD
   // retrying wouldn't change the result.
   @Post('inward-credit')
+  @LogFields({
+    request: [
+      'reference',
+      'amount',
+      'session_id',
+      'transaction_channel',
+      'timestamp',
+    ],
+    response: ['status'],
+  })
   @HttpCode(HttpStatus.OK)
   async inwardCredit(
     @Headers(VFD_AUTH_HEADER) authHeader: string | undefined,

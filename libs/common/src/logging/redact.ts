@@ -5,36 +5,48 @@ export const REDACTED = '[REDACTED]';
 
 // Matched against key names, case- and separator-insensitively
 // (`account_number`, `accountNumber` and `AccountNo` all normalise the same).
-const SENSITIVE_KEYS = [
+// Distinctive words are sensitive anywhere in a key: `phoneNumber`, `bvnHash`.
+const SENSITIVE_WORDS = [
   'password',
-  'pin',
-  'otp',
-  'code',
-  'token',
   'secret',
+  'token',
   'authorization',
   'apikey',
+  'cookie',
   'bvn',
-  'nin',
   'phone',
+  'mobile',
+  'msisdn',
   'email',
-  'dob',
-  'dateofbirth',
-  'firstname',
-  'lastname',
-  'fullname',
-  'accountname',
-  'accountnumber',
-  'accountno',
-  'beneficiaryaccount',
   'address',
+  'accountno',
+  'accountnumber',
+  'beneficiaryaccount',
+  'dateofbirth',
   'liveness',
   'selfie',
 ];
+// Short words match only at the end of a key, so `pin` doesn't hit `shipping`.
+// `name` also covers company names (bankName): better too much than too little.
+const SENSITIVE_ENDINGS = [
+  'pin',
+  'otp',
+  'code',
+  'nin',
+  'ninnumber',
+  'dob',
+  'name',
+];
+// End in `code` but only say what happened, or which bank.
+const SAFE_KEYS = ['statuscode', 'providerstatuscode', 'bankcode'];
 
-function isSensitiveKey(key: string): boolean {
+export function isSensitiveKey(key: string): boolean {
   const k = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return SENSITIVE_KEYS.some((s) => k === s || k.endsWith(s));
+  if (SAFE_KEYS.includes(k)) return false;
+  return (
+    SENSITIVE_WORDS.some((w) => k.includes(w)) ||
+    SENSITIVE_ENDINGS.some((w) => k.endsWith(w))
+  );
 }
 
 // Deep-copies `value`, replacing the value of any sensitive key.
@@ -59,4 +71,19 @@ export function safeJson(value: unknown): string {
   } catch {
     return REDACTED;
   }
+}
+
+// Strips what could identify a customer or unlock something: credentials in
+// URLs, bearer tokens, JWTs, emails and long digit runs (BVN, NIN, phone and
+// account numbers). Digits inside ids like a UUID are left alone.
+export function sanitizeText(text: string): string {
+  return text
+    .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, '$1[credentials]@')
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [token]')
+    .replace(
+      /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
+      '[jwt]',
+    )
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/(?<![\w-])\d{10,}(?![\w-])/g, '[digits]');
 }

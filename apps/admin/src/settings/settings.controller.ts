@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import {
   Body,
   Controller,
@@ -47,6 +48,7 @@ export class SettingsController {
   }
 
   @Put()
+  @LogFields({ request: ['enabled'], response: ['enabled'] })
   @HttpCode(200)
   async set(
     @Body() dto: SetFreePayoutsDto,

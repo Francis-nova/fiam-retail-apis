@@ -1,3 +1,4 @@
+import { LogFields } from '@app/common';
 import {
   BadRequestException,
   Body,
@@ -45,6 +46,10 @@ export class InternalController {
   ) {}
 
   @Post('postings')
+  @LogFields({
+    request: ['walletId', 'type', 'amount', 'reference'],
+    response: ['transactionId', 'status', 'replayed'],
+  })
   @HttpCode(200)
   post(@Body() dto: CreatePostingDto) {
     return this.postings.post(dto);
@@ -52,6 +57,10 @@ export class InternalController {
 
   // Credits an UNMATCHED deposit to the wallet staff decided it belongs to.
   @Post('unmatched/:id/assign')
+  @LogFields({
+    request: ['walletId', 'reference'],
+    response: ['transactionId', 'status'],
+  })
   @HttpCode(200)
   assign(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -63,6 +72,7 @@ export class InternalController {
   // Asks the provider where a stuck payout stands (same logic as the
   // background worker). Never guesses: an unanswered query changes nothing.
   @Post('transactions/:id/requery')
+  @LogFields({ response: ['outcome', 'status', 'providerStatusCode'] })
   @HttpCode(200)
   async requery(@Param('id', new ParseUUIDPipe()) id: string) {
     const txn = await this.transactions.findOneBy({ id });
@@ -103,6 +113,7 @@ export class InternalController {
   }
 
   @Put('settings/free-payouts')
+  @LogFields({ request: ['enabled'], response: ['enabled'] })
   setFreePayouts(@Body() body: { enabled?: unknown }) {
     if (typeof body.enabled !== 'boolean') {
       throw new BadRequestException('enabled must be true or false');

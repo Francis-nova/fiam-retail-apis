@@ -17,7 +17,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { reportIssueToSlack, safeJson } from '@app/common';
+import { LogFields, reportIssueToSlack, safeJson } from '@app/common';
 import { PaymentConfig } from '../config/configuration';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -60,6 +60,10 @@ export class CryptoController {
   // Fee breakdown before the customer confirms: StableStack's platform and
   // network fees, our fee, and what the recipient gets.
   @Get('withdrawals/quote')
+  @LogFields({
+    request: ['currency', 'amount', 'network'],
+    response: ['totalFee', 'recipientReceives'],
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   quoteWithdrawal(
@@ -76,6 +80,10 @@ export class CryptoController {
   }
 
   @Post('withdrawals')
+  @LogFields({
+    request: ['currency', 'amount', 'network'],
+    response: ['id', 'reference', 'status', 'amount', 'fee'],
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   withdraw(
@@ -87,6 +95,10 @@ export class CryptoController {
 
   // Naira the customer gets for selling a coin amount, at Fiam's rate.
   @Get('conversions/quote')
+  @LogFields({
+    request: ['currency', 'amount'],
+    response: ['rate', 'ngnAmount'],
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   quoteConversion(@Query() q: QuoteConversionDto) {
@@ -94,6 +106,10 @@ export class CryptoController {
   }
 
   @Post('conversions')
+  @LogFields({
+    request: ['currency', 'amount'],
+    response: ['id', 'reference', 'status', 'amount', 'fee'],
+  })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   convert(
@@ -118,6 +134,7 @@ export class StableStackWebhookController {
   // No DTO on purpose: the signature covers the body exactly as sent, so
   // validation must not strip or reshape it first.
   @Post()
+  @LogFields({ request: ['id', 'event_type'], response: ['received'] })
   @HttpCode(HttpStatus.OK)
   async receive(
     @Body() body: Record<string, unknown>,
