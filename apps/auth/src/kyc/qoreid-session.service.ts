@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthConfig } from '../config/configuration';
-import { safeJson } from '@app/common';
+import { providerFetch, safeJson } from '@app/common';
 
 interface QoreIdSessionResponse {
   sessionId: string;
@@ -58,7 +58,7 @@ export class QoreIdSessionService {
 
     let response: Response;
     try {
-      response = await fetch(`${baseUrl}/v1/sessions`, {
+      response = await providerFetch('QoreID', `${baseUrl}/v1/sessions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -6,7 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PostofficeConfig } from '../config/configuration';
 import { SmsProvider } from './sms-provider.interface';
-import { safeJson } from '@app/common';
+import { providerFetch, safeJson } from '@app/common';
 
 interface TermiiSendResponse {
   code?: string;
@@ -36,7 +36,8 @@ export class TermiiSmsProvider implements SmsProvider {
     }
 
     // Tolerate a trailing slash in TERMII_BASE_URL (it produced `//api/sms/send`, a 404).
-    const response = await fetch(
+    const response = await providerFetch(
+      'Termii',
       `${baseUrl.replace(/\/+$/, '')}/api/sms/send`,
       {
         method: 'POST',

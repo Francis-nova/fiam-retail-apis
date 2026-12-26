@@ -1,3 +1,4 @@
+import { providerFetch } from '@app/common';
 import {
   BadRequestException,
   Injectable,
@@ -227,7 +228,7 @@ export class StableStackClient {
 
     let response: Response;
     try {
-      response = await fetch(`${baseUrl}${path}`, {
+      response = await providerFetch('StableStack', `${baseUrl}${path}`, {
         method,
         headers: {
           'x-api-key': apiKey,

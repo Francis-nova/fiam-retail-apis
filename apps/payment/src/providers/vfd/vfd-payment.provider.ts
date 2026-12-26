@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { sha512, safeJson } from '@app/common';
+import { providerFetch, sha512, safeJson } from '@app/common';
 import { PaymentConfig } from '../../config/configuration';
 import { PaymentProviderKey } from '../../wallets/entities/address.entity';
 import {
@@ -98,7 +98,7 @@ export class VfdPaymentProvider implements PaymentProvider, BillsProvider {
       );
     }
 
-    const response = await fetch(`${authBaseUrl}/token`, {
+    const response = await providerFetch('VFD', `${authBaseUrl}/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -164,7 +164,7 @@ export class VfdPaymentProvider implements PaymentProvider, BillsProvider {
       ...init,
       headers: { ...(init.headers ?? {}), AccessToken: token },
     });
-    let response = await fetch(url, withToken(accessToken));
+    let response = await providerFetch('VFD', url, withToken(accessToken));
     if (
       response.status === 401 ||
       (await this.isInvalidWalletToken(response))
@@ -176,7 +176,7 @@ export class VfdPaymentProvider implements PaymentProvider, BillsProvider {
         this.cachedToken = null;
       }
       accessToken = await this.getAccessToken();
-      response = await fetch(url, withToken(accessToken));
+      response = await providerFetch('VFD', url, withToken(accessToken));
     }
     return response;
   }

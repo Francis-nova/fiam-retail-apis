@@ -6,7 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PostofficeConfig } from '../config/configuration';
 import { PushPayload, PushProvider } from './push-provider.interface';
-import { safeJson } from '@app/common';
+import { providerFetch, safeJson } from '@app/common';
 
 const ONESIGNAL_URL = 'https://api.onesignal.com/notifications';
 
@@ -36,7 +36,7 @@ export class OneSignalPushProvider implements PushProvider {
       );
     }
 
-    const response = await fetch(ONESIGNAL_URL, {
+    const response = await providerFetch('OneSignal', ONESIGNAL_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
