@@ -88,7 +88,11 @@ export function renderPush(
       return {
         title: data.title,
         body: data.body,
-        data: { type: 'broadcast' },
+        // screen: optional signed-in screen to open on tap (engagement nudges).
+        data: {
+          type: 'broadcast',
+          ...(data.screen && { screen: data.screen }),
+        },
       };
     case PushTemplate.KYC_REJECTED:
       return {

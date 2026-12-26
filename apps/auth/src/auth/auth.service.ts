@@ -529,6 +529,11 @@ export class AuthService {
     await this.tokensService.revokeSession(sessionId);
   }
 
+  async setReminders(userId: string, enabled: boolean) {
+    await this.usersService.setEngagementOptOut(userId, !enabled);
+    return { remindersEnabled: enabled };
+  }
+
   async me(userId: string, deviceId?: string) {
     const user = await this.usersService.findById(userId);
     const device = deviceId
@@ -545,6 +550,7 @@ export class AuthService {
       tierUpgradeSubmittedAt: user.tierUpgradeSubmittedAt,
       biometricLoginEnabled: device?.biometricLoginEnabled ?? false,
       biometricTransactionEnabled: device?.biometricTransactionEnabled ?? false,
+      remindersEnabled: !user.engagementOptOut,
       ...progressOf(user),
     };
   }

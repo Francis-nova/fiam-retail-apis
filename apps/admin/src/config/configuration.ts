@@ -38,6 +38,8 @@ export interface AdminConfig {
     paymentUrl: string;
     internalApiKey: string;
   };
+  // Customer nudges: off, log (work out who, send nothing) or send.
+  engagement: { mode: 'off' | 'log' | 'send' };
 }
 
 export default (): AdminConfig => ({
@@ -72,5 +74,8 @@ export default (): AdminConfig => ({
     authUrl: process.env.AUTH_INTERNAL_URL ?? 'http://localhost:7001',
     paymentUrl: process.env.PAYMENT_INTERNAL_URL ?? 'http://localhost:7003',
     internalApiKey: process.env.INTERNAL_API_KEY ?? '',
+  },
+  engagement: {
+    mode: (process.env.ENGAGEMENT_MODE ?? 'log') as 'off' | 'log' | 'send',
   },
 });

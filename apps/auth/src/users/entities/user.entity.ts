@@ -155,6 +155,10 @@ export class User {
   })
   transactionPinSetAt: Date | null;
 
+  // Customer turned off reminder emails/pushes (engagement nudges) in Settings.
+  @Column({ name: 'engagement_opt_out', type: 'boolean', default: false })
+  engagementOptOut: boolean;
+
   @Column({
     name: 'tier_upgrade_status',
     type: 'enum',

@@ -28,6 +28,7 @@ import { SetPinDto } from './dto/set-pin.dto';
 import { VerifyLoginPinDto } from './dto/verify-login-pin.dto';
 import { VerifyPinDto } from './dto/verify-pin.dto';
 import { ResetPinDto } from './dto/reset-pin.dto';
+import { SetRemindersDto } from './dto/set-reminders.dto';
 import { SetTransferLimitsDto } from './dto/set-transfer-limits.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtAuthGuard } from '../tokens/jwt-auth.guard';
@@ -172,6 +173,16 @@ export class AuthController {
       dto.perTransfer,
       dto.daily,
     );
+  }
+
+  @Put('reminders')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  setReminders(
+    @Body() dto: SetRemindersDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.authService.setReminders(user.userId, dto.enabled);
   }
 
   @Post('refresh')
