@@ -39,6 +39,12 @@ export interface PaymentConfig {
     // provider registry; see `stablestack` below.
     providerByCurrency: Partial<Record<CurrencyCode, string>>;
   };
+  // Customer-facing stablecoins on/off. Off = /crypto/* refuses, /wallets/me
+  // and /features hide USDT/USDC. Provider webhooks keep working so in-flight
+  // deposits/withdrawals still settle.
+  stablecoin: {
+    enabled: boolean;
+  };
   // USDC/USDT wallets (apps/payment/src/crypto). Blank apiKey = crypto is off.
   stablestack: {
     baseUrl: string;
@@ -118,6 +124,10 @@ export default (): PaymentConfig => ({
     providerByCurrency: {
       [CurrencyCode.NGN]: process.env.PAYMENT_PROVIDER_NGN ?? 'vfd',
     },
+  },
+  stablecoin: {
+    // Off unless explicitly 'true'.
+    enabled: process.env.STABLECOIN_ENABLED?.trim().toLowerCase() === 'true',
   },
   stablestack: {
     baseUrl:

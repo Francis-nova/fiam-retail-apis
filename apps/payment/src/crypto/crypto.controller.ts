@@ -33,8 +33,10 @@ import {
   QuoteConversionDto,
 } from './dto/crypto-conversion.dto';
 import { isValidStableStackSignature } from './stablestack-signature';
+import { StablecoinEnabledGuard } from './stablecoin-enabled.guard';
 
 @Controller('crypto')
+@UseGuards(StablecoinEnabledGuard)
 export class CryptoController {
   constructor(private readonly cryptoService: CryptoService) {}
 

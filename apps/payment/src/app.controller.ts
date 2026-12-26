@@ -1,6 +1,8 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { DataSource } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { PaymentConfig } from './config/configuration';
 
 // Placeholder shell — wallets/ledger/transactions/idempotency/outbox modules
 // land in the step after auth, per the architecture plan.
@@ -28,5 +30,19 @@ export class AppController {
       });
     }
     return { status: 'ok', service: 'payment', db: 'up' };
+  }
+}
+
+// What the app should show. Public: read before and after sign-in.
+@SkipThrottle()
+@Controller('features')
+export class FeaturesController {
+  constructor(private readonly config: ConfigService<PaymentConfig, true>) {}
+
+  @Get()
+  get() {
+    return {
+      stablecoinEnabled: this.config.get('stablecoin', { infer: true }).enabled,
+    };
   }
 }
