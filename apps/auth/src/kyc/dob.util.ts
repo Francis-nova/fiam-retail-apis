@@ -13,9 +13,8 @@ const MONTHS = [
   'dec',
 ];
 
-// QoreID's BVN response includes a `birthdate` string whose exact wire
-// format hasn't been confirmed against a real sandbox response (only the
-// field's presence is documented). This defensively handles the formats
+// QoreID's BVN response sends `birthdate` as DD-MM-YYYY (undocumented; day
+// first confirmed from production replies). This also handles other formats
 // BVN-adjacent Nigerian providers commonly use and throws on anything else,
 // rather than silently storing a misparsed date — VFD account creation
 // depends on this being right (a wrong DOB is a hard "103 Date Of Birth
@@ -41,14 +40,16 @@ export function normalizeDobToIso(raw: string): string {
     }
   }
 
-  // 'DD/MM/YYYY'
-  const slashMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
-  if (slashMatch) {
-    const [, day, month, year] = slashMatch;
+  // 'DD-MM-YYYY' (what QoreID sends) or 'DD/MM/YYYY'
+  const numericMatch = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(trimmed);
+  if (numericMatch) {
+    const [, day, month, year] = numericMatch;
     return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   }
 
+  // This message gets logged: show the shape ("99-99-9999"), never the date.
+  const shape = raw.replace(/\d/g, '9').replace(/\p{L}/gu, 'A');
   throw new Error(
-    `Unrecognized date-of-birth format from BVN provider: "${raw}"`,
+    `Unrecognized date-of-birth format from BVN provider: "${shape}"`,
   );
 }
