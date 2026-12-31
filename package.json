@@ -156,6 +156,7 @@
     "body-parser": "^2.4.0",
     "multer": "^2.5.0",
     "axios": "^1.21.0",
-    "cross-spawn": "^7.1.1"
+    "cross-spawn": "^7.1.1",
+    "decode-uri-component": "^0.5.1"
   }
 }
