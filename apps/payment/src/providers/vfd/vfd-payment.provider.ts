@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { providerFetch, sha512, safeJson } from '@app/common';
+import { providerFetch, sha512, safeJson, sanitizeText } from '@app/common';
 import { PaymentConfig } from '../../config/configuration';
 import { PaymentProviderKey } from '../../wallets/entities/address.entity';
 import {
@@ -186,13 +186,24 @@ export class VfdPaymentProvider implements PaymentProvider, BillsProvider {
   ): Promise<ProviderAccount> {
     const { walletBaseUrl } = this.configService.get('vfd', { infer: true });
 
-    const params = new URLSearchParams({
-      bvn: applicant.bvn,
-      dateOfBirth: formatDateForVfd(applicant.dateOfBirth),
-    });
+    // Only the tiers endpoint takes a NIN, and with it VFD wants the date as
+    // YYYY-MM-DD (our own format); with a BVN it wants DD-Mon-YYYY.
+    const [path, query] =
+      'nin' in applicant
+        ? [
+            '/client/tiers/individual',
+            { nin: applicant.nin, dateOfBirth: applicant.dateOfBirth },
+          ]
+        : [
+            '/client/create',
+            {
+              bvn: applicant.bvn,
+              dateOfBirth: formatDateForVfd(applicant.dateOfBirth),
+            },
+          ];
 
     const response = await this.authorizedFetch(
-      `${walletBaseUrl}/client/create?${params.toString()}`,
+      `${walletBaseUrl}${path}?${new URLSearchParams(query).toString()}`,
       { method: 'POST' },
     );
 
@@ -238,11 +249,12 @@ export class VfdPaymentProvider implements PaymentProvider, BillsProvider {
       };
     }
 
-    // Validation / applicant-data errors — the customer's BVN/DOB didn't
+    // Validation / applicant-data errors — the customer's BVN/NIN/DOB didn't
     // check out with VFD, this isn't a provider-availability problem.
     if (['102', '103', '106', '199', '929'].includes(body.status ?? '')) {
       this.logger.warn(
-        `VFD account creation rejected: ${body.status} ${body.message}`,
+        // VFD echoes the rejected number back ("Invalid nin: ...").
+        `VFD account creation rejected: ${body.status} ${sanitizeText(body.message ?? '')}`,
       );
       throw new BadRequestException(
         'We could not create your account with the details provided. Please check them and try again.',

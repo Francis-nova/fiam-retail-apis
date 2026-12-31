@@ -27,7 +27,8 @@ interface QoreIdNinResponse {
     lastname?: string;
     phone?: string;
     gender?: string;
-    // Also present: middlename, birthdate ("DD-MM-YYYY"), photo
+    birthdate?: string; // "DD-MM-YYYY"
+    // Also present: middlename, photo
     // (base64), address — deliberately not surfaced here; this is a
     // name/identity match check, not a profile-import, and the base64
     // photo in particular is too heavy to carry through this response.
@@ -101,6 +102,7 @@ export class QoreIdNinProvider implements NinProvider {
       firstName: body.nin?.firstname ?? applicant.firstName,
       lastName: body.nin?.lastname ?? applicant.lastName,
       phone: body.nin?.phone ?? null,
+      dob: body.nin?.birthdate ?? null,
       gender: body.nin?.gender ?? null,
     };
   }

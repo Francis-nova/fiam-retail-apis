@@ -8,13 +8,15 @@ export const PAYMENT_ACCOUNT_PROVISIONING_QUEUE =
 export const ACCOUNT_PROVISIONING_REQUESTED_PATTERN =
   'account.provisioning.requested';
 
-export interface AccountProvisioningRequestedMessage {
+// The one ID the customer verified at sign-up.
+export type VerifiedId = { bvn: string } | { nin: string };
+
+export type AccountProvisioningRequestedMessage = VerifiedId & {
   messageId: string;
   userId: string;
   currency: CurrencyCode;
-  bvn: string;
   dateOfBirth: string; // ISO 'YYYY-MM-DD'
   firstName: string;
   lastName: string;
   requestedAt: string; // ISO timestamp
-}
+};

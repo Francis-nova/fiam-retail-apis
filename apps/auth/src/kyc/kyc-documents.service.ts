@@ -208,6 +208,11 @@ export class KycDocumentsService {
 
     const user = await this.usersService.findById(userId);
 
+    // Their bank account was opened with the sign-up NIN.
+    if (user.signupNinVerifiedAt && user.nin !== nin) {
+      throw new BadRequestException('Use the same NIN you signed up with');
+    }
+
     const existing = await this.usersService.findByNin(nin);
     if (existing && existing.id !== userId) {
       throw new ConflictException(

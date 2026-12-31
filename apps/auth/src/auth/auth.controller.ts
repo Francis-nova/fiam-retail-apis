@@ -20,6 +20,7 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { OtpCodeDto } from './dto/otp-code.dto';
 import { AddPhoneDto } from './dto/add-phone.dto';
 import { SubmitBvnDto } from './dto/submit-bvn.dto';
+import { SubmitNinDto } from './dto/submit-nin.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { VerifyPasswordResetOtpDto } from './dto/verify-password-reset-otp.dto';
 import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
@@ -240,6 +241,20 @@ export class AuthController {
   @ApiBearerAuth()
   verifyBvn(@Body() dto: OtpCodeDto, @CurrentUser() user: AuthenticatedUser) {
     return this.authService.verifyBvnOtp(user.userId, dto.code);
+  }
+
+  @Post('nin')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  submitNin(@Body() dto: SubmitNinDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.authService.submitNin(user.userId, dto.nin, dto.dateOfBirth);
+  }
+
+  @Post('nin/verify')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  verifyNin(@Body() dto: OtpCodeDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.authService.verifyNinOtp(user.userId, dto.code);
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
