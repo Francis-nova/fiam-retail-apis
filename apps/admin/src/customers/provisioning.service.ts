@@ -26,7 +26,7 @@ export interface RetryResult {
 // Auth service caps one retry call at 200 ids; so do we.
 const BATCH_LIMIT = 200;
 
-// Customers who finished signup (BVN verified + PIN set) but have no active
+// Customers who finished signup (BVN or NIN verified + PIN set) but have no active
 // NGN account number — their provisioning request failed and nothing else
 // ever re-sends it. Reads come from the read-only connections; the retry
 // itself is a write, so it goes through the auth service's /internal API.
@@ -47,7 +47,7 @@ export class ProvisioningService {
       email: string;
     }[] = await this.auth.query(
       `SELECT id, first_name, last_name, email FROM users
-        WHERE bvn_verified_at IS NOT NULL
+        WHERE (bvn_verified_at IS NOT NULL OR signup_nin_verified_at IS NOT NULL)
           AND transaction_pin_set_at IS NOT NULL
           AND status NOT IN ('SUSPENDED', 'CLOSED')
         ORDER BY created_at`,

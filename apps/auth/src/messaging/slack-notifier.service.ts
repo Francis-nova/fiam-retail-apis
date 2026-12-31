@@ -30,7 +30,7 @@ export class SlackNotifier {
   kycCompleted(user: SlackUser): void {
     this.post(
       this.config.get('slack.kycCompletedWebhookUrl', { infer: true }),
-      ':white_check_mark: Customer completed KYC (BVN verified, PIN set)',
+      ':white_check_mark: Customer completed KYC (identity verified, PIN set)',
       user,
     );
   }

@@ -9,8 +9,10 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
-import { CurrencyCode, sha256 } from '@app/common';
-import { UsersService } from '../users/users.service';
+import { ConfigService } from '@nestjs/config';
+import { CurrencyCode, sha256, type VerifiedId } from '@app/common';
+import type { AuthConfig } from '../config/configuration';
+import { SignupIdType, UsersService } from '../users/users.service';
 import { User, UserStatus } from '../users/entities/user.entity';
 import { PasswordService } from '../credentials/password.service';
 import { OtpService } from '../otp/otp.service';
@@ -20,6 +22,8 @@ import { TokensService, TokenPair } from '../tokens/tokens.service';
 import { DevicesService } from '../devices/devices.service';
 import { BVN_PROVIDER } from '../kyc/bvn-provider.interface';
 import type { BvnProvider } from '../kyc/bvn-provider.interface';
+import { SIGNUP_NIN_PROVIDER } from '../kyc/nin-provider.interface';
+import type { NinProvider } from '../kyc/nin-provider.interface';
 import { normalizeDobToIso } from '../kyc/dob.util';
 import { normalizeNigerianPhone } from '../phone/phone.util';
 import { RegisterDto } from './dto/register.dto';
@@ -40,6 +44,8 @@ export interface RequestMeta {
 export interface OnboardingProgress {
   emailVerified: boolean;
   phoneVerified: boolean;
+  // Identity verified with either ID. The name stays because installed apps
+  // use it to decide whether sign-up is finished.
   bvnVerified: boolean;
   pinSet: boolean;
   onboardingComplete: boolean;
@@ -54,10 +60,21 @@ export type LoginResult =
 const LOGIN_TICKET_TTL_MS = 5 * 60 * 1000;
 const LOGIN_TICKET_MAX_ATTEMPTS = 5;
 
+function isIdentityVerified(user: User): boolean {
+  return !!(user.bvnVerifiedAt || user.signupNinVerifiedAt);
+}
+
+// The ID to open the customer's bank account with: only ever a verified one.
+function verifiedIdOf(user: User): VerifiedId | null {
+  if (user.bvnVerifiedAt && user.bvn) return { bvn: user.bvn };
+  if (user.signupNinVerifiedAt && user.nin) return { nin: user.nin };
+  return null;
+}
+
 function progressOf(user: User): OnboardingProgress {
   const emailVerified = !!user.emailVerifiedAt;
   const phoneVerified = !!user.phoneVerifiedAt;
-  const bvnVerified = !!user.bvnVerifiedAt;
+  const bvnVerified = isIdentityVerified(user);
   const pinSet = !!user.transactionPinHash;
   return {
     emailVerified,
@@ -92,6 +109,8 @@ export class AuthService {
     @InjectRepository(PendingLogin)
     private readonly pendingLoginsRepo: Repository<PendingLogin>,
     @Inject(BVN_PROVIDER) private readonly bvnProvider: BvnProvider,
+    @Inject(SIGNUP_NIN_PROVIDER) private readonly ninProvider: NinProvider,
+    private readonly config: ConfigService<AuthConfig, true>,
     private readonly paymentProvisioningPublisher: PaymentProvisioningPublisher,
     private readonly notificationPublisher: NotificationPublisher,
     private readonly slack: SlackNotifier,
@@ -617,27 +636,67 @@ export class AuthService {
     return progressOf(user);
   }
 
-  async submitBvn(
+  submitBvn(
     userId: string,
     bvn: string,
     dateOfBirth: string,
   ): Promise<{ otp?: string }> {
-    const user = await this.usersService.findById(userId);
+    return this.submitId(userId, 'bvn', bvn, dateOfBirth);
+  }
 
-    const existing = await this.usersService.findByBvn(bvn);
+  submitNin(
+    userId: string,
+    nin: string,
+    dateOfBirth: string,
+  ): Promise<{ otp?: string }> {
+    return this.submitId(userId, 'nin', nin, dateOfBirth);
+  }
+
+  // Sign-up's identity check. The signup_id_type setting decides which ID is
+  // accepted.
+  private async submitId(
+    userId: string,
+    type: SignupIdType,
+    id: string,
+    dateOfBirth: string,
+  ): Promise<{ otp?: string }> {
+    const label = type.toUpperCase();
+    const required = await this.usersService.signupIdType();
+    if (type !== required) {
+      const wanted = required.toUpperCase();
+      throw new BadRequestException({
+        statusCode: 400,
+        // The app reads this and switches to the other ID.
+        code: 'SIGNUP_ID_TYPE',
+        message: `We can't verify with ${label} right now. Please use your ${wanted} instead. If you don't see that option, update the Fiam app.`,
+      });
+    }
+
+    const user = await this.usersService.findById(userId);
+    // Replacing a verified ID here would leave the new one marked verified
+    // without its code ever being entered.
+    if (isIdentityVerified(user)) {
+      throw new ConflictException('Your identity is already verified');
+    }
+
+    const existing =
+      type === 'nin'
+        ? await this.usersService.findByNin(id)
+        : await this.usersService.findByBvn(id);
     if (existing && existing.id !== userId) {
       throw new ConflictException(
-        'This BVN is already linked to another account',
+        `This ${label} is already linked to another account`,
       );
     }
 
-    const result = await this.bvnProvider.verify(bvn, {
+    const provider = type === 'nin' ? this.ninProvider : this.bvnProvider;
+    const result = await provider.verify(id, {
       firstName: user.firstName,
       lastName: user.lastName,
     });
     if (!result.matched) {
       throw new BadRequestException(
-        'BVN details do not match your registered name',
+        `${label} details do not match your registered name`,
       );
     }
 
@@ -653,7 +712,7 @@ export class AuthService {
         const providerDob = normalizeDobToIso(result.dob);
         if (providerDob !== dateOfBirth) {
           throw new BadRequestException(
-            'Date of birth does not match your registered BVN details',
+            `Date of birth does not match your registered ${label} details`,
           );
         }
       } catch (err) {
@@ -661,53 +720,76 @@ export class AuthService {
           throw err;
         }
         this.logger.error(
-          `Could not parse BVN provider DOB for comparison (user ${userId}): ${(err as Error).message}`,
+          `Could not parse ${label} provider DOB for comparison (user ${userId}): ${(err as Error).message}`,
         );
       }
     }
 
-    await this.usersService.setBvn(userId, bvn);
+    if (type === 'nin') {
+      await this.usersService.setSignupNin(userId, id);
+    } else {
+      await this.usersService.setBvn(userId, id);
+    }
     await this.usersService.setDateOfBirth(userId, dateOfBirth);
-    // QoreID's BVN lookup has no OTP dispatch of its own, so we generate our
+    // QoreID's lookup has no OTP dispatch of its own, so we generate our
     // own and text it to the phone the customer already verified.
     const otp = await this.otpService.generate(
       userId,
-      OtpPurpose.BVN_VERIFICATION,
+      type === 'nin'
+        ? OtpPurpose.NIN_VERIFICATION
+        : OtpPurpose.BVN_VERIFICATION,
     );
     if (user.phone) {
       this.notificationPublisher.requestSms(
         user.phone,
-        `Your Fiam BVN verification code is ${otp}. It expires in 5 minutes.`,
+        `Your Fiam ${label} verification code is ${otp}. It expires in 5 minutes.`,
       );
     }
     return { ...devOtp(otp) };
   }
 
-  async verifyBvnOtp(
+  verifyBvnOtp(userId: string, code: string): Promise<OnboardingProgress> {
+    return this.verifyIdOtp(userId, 'bvn', code);
+  }
+
+  verifyNinOtp(userId: string, code: string): Promise<OnboardingProgress> {
+    return this.verifyIdOtp(userId, 'nin', code);
+  }
+
+  // Not gated by the signup_id_type setting: a customer who already has a code may finish
+  // even if the switch flips in between.
+  private async verifyIdOtp(
     userId: string,
+    type: SignupIdType,
     code: string,
   ): Promise<OnboardingProgress> {
     const isValid = await this.otpService.verify(
       userId,
-      OtpPurpose.BVN_VERIFICATION,
+      type === 'nin'
+        ? OtpPurpose.NIN_VERIFICATION
+        : OtpPurpose.BVN_VERIFICATION,
       code,
     );
     if (!isValid) {
       throw new UnauthorizedException('Invalid or expired code');
     }
-    await this.usersService.markBvnVerified(userId);
+    if (type === 'nin') {
+      await this.usersService.markSignupNinVerified(userId);
+    } else {
+      await this.usersService.markBvnVerified(userId);
+    }
     const user = await this.usersService.findById(userId);
     await this.maybeRequestPaymentProvisioning(user);
     return progressOf(user);
   }
 
-  // BVN-verification and PIN-set are two independent completion paths for
+  // ID verification and PIN-set are two independent completion paths for
   // the same precondition ("customer is ready for an NGN wallet") — either
   // one can be the one that finishes second, so both call this. The DB claim
   // (see UsersService.claimPaymentAccountProvisioning) ensures only one
   // publish ever happens per user.
   private async maybeRequestPaymentProvisioning(user: User): Promise<void> {
-    if (!user.bvnVerifiedAt || !user.transactionPinHash) {
+    if (!isIdentityVerified(user) || !user.transactionPinHash) {
       return;
     }
     const claimed = await this.usersService.claimPaymentAccountProvisioning(
@@ -717,9 +799,10 @@ export class AuthService {
       return;
     }
     this.slack.kycCompleted(user);
-    if (!user.bvn || !user.dateOfBirth) {
+    const verifiedId = verifiedIdOf(user);
+    if (!verifiedId || !user.dateOfBirth) {
       this.logger.error(
-        `Cannot request payment provisioning for user ${user.id}: missing bvn/dateOfBirth`,
+        `Cannot request payment provisioning for user ${user.id}: missing BVN/NIN or dateOfBirth`,
       );
       return;
     }
@@ -727,7 +810,7 @@ export class AuthService {
       messageId: randomUUID(),
       userId: user.id,
       currency: CurrencyCode.NGN,
-      bvn: user.bvn,
+      ...verifiedId,
       dateOfBirth: user.dateOfBirth,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -752,8 +835,9 @@ export class AuthService {
     ) {
       return { queued: false, reason: `Account is ${user.status}` };
     }
-    if (!user.bvnVerifiedAt || !user.bvn || !user.dateOfBirth) {
-      return { queued: false, reason: 'BVN is not verified' };
+    const verifiedId = verifiedIdOf(user);
+    if (!verifiedId || !user.dateOfBirth) {
+      return { queued: false, reason: 'BVN or NIN is not verified' };
     }
     if (!user.transactionPinHash) {
       return { queued: false, reason: 'Transaction PIN is not set' };
@@ -762,7 +846,7 @@ export class AuthService {
       messageId: randomUUID(),
       userId: user.id,
       currency: CurrencyCode.NGN,
-      bvn: user.bvn,
+      ...verifiedId,
       dateOfBirth: user.dateOfBirth,
       firstName: user.firstName,
       lastName: user.lastName,

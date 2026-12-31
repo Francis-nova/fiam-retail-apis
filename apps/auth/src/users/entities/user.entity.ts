@@ -83,6 +83,16 @@ export class User {
   @Column({ name: 'nin_verified_at', type: 'timestamptz', nullable: true })
   ninVerifiedAt: Date | null;
 
+  // NIN confirmed at sign-up (name, date of birth and SMS code) in place of a
+  // BVN. Separate from ninVerifiedAt, which means the Tier 3 liveness check
+  // passed: this must never count as that.
+  @Column({
+    name: 'signup_nin_verified_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  signupNinVerifiedAt: Date | null;
+
   // Entered with the proof of address (Tier 3); StableStack needs it to pay
   // naira out.
   @Column({ name: 'home_address', type: 'jsonb', nullable: true })

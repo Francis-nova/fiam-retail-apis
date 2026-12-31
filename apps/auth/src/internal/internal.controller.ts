@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Res,
   StreamableFile,
   UseGuards,
@@ -23,6 +24,7 @@ import { DeletionService } from '../deletion/deletion.service';
 import {
   AccountActionDto,
   RetryProvisioningDto,
+  SetSignupIdDto,
   UpdateProfileDto,
 } from './account-admin.dto';
 
@@ -105,6 +107,16 @@ export class InternalController {
   @Get('users/:id/transfer-caps')
   transferCaps(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.authService.transferCaps(id);
+  }
+
+  @Get('settings/signup-id')
+  async signupId() {
+    return { type: await this.usersService.signupIdType() };
+  }
+
+  @Put('settings/signup-id')
+  setSignupId(@Body() dto: SetSignupIdDto) {
+    return this.usersService.setSignupIdType(dto.type);
   }
 
   // Re-publishes the NGN account provisioning request (see

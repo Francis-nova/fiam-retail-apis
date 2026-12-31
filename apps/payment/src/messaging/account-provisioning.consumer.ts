@@ -38,7 +38,7 @@ export class AccountProvisioningConsumer {
         message.userId,
         message.currency,
         {
-          bvn: message.bvn,
+          ...('nin' in message ? { nin: message.nin } : { bvn: message.bvn }),
           dateOfBirth: message.dateOfBirth,
           firstName: message.firstName,
           lastName: message.lastName,

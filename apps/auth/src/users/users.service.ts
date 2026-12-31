@@ -33,6 +33,8 @@ export const LOCKOUT_SECONDS = 15 * 60;
 
 export type SecretKind = 'password' | 'pin';
 
+export type SignupIdType = 'bvn' | 'nin';
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -40,6 +42,24 @@ export class UsersService {
     private readonly usersRepo: Repository<User>,
     private readonly configService: ConfigService<AuthConfig, true>,
   ) {}
+
+  // Which ID every new customer verifies with at sign-up. Read on every use, so
+  // a change applies to the next request.
+  async signupIdType(): Promise<SignupIdType> {
+    const rows: { value: SignupIdType }[] = await this.usersRepo.query(
+      `SELECT "value" FROM "app_settings" WHERE "key" = 'signup_id_type'`,
+    );
+    return rows[0]?.value === 'nin' ? 'nin' : 'bvn';
+  }
+
+  async setSignupIdType(type: SignupIdType): Promise<{ type: SignupIdType }> {
+    await this.usersRepo.query(
+      `INSERT INTO "app_settings" ("key","value") VALUES ('signup_id_type',$1::jsonb)
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updated_at" = now()`,
+      [JSON.stringify(type)],
+    );
+    return { type };
+  }
 
   findByEmail(email: string): Promise<User | null> {
     return this.usersRepo.findOne({ where: { email: normalizeEmail(email) } });
@@ -112,11 +132,19 @@ export class UsersService {
     await this.usersRepo.update(id, { bvnVerifiedAt: new Date() });
   }
 
+  async setSignupNin(id: string, nin: string): Promise<void> {
+    await this.usersRepo.update(id, { nin });
+  }
+
+  async markSignupNinVerified(id: string): Promise<void> {
+    await this.usersRepo.update(id, { signupNinVerifiedAt: new Date() });
+  }
+
   async setDateOfBirth(id: string, dateOfBirth: string): Promise<void> {
     await this.usersRepo.update(id, { dateOfBirth });
   }
 
-  // No separate submit-then-verify steps like BVN's (no OTP hop for NIN) —
+  // Tier 3: no separate submit-then-verify steps like sign-up's (no OTP hop) —
   // set and mark verified together, only ever called once QoreID has
   // already confirmed a name match.
   async setNinVerified(id: string, nin: string): Promise<void> {

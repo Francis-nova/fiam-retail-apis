@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthConfig } from '../config/configuration';
 import { BVN_PROVIDER } from './bvn-provider.interface';
-import { NIN_PROVIDER } from './nin-provider.interface';
+import { NIN_PROVIDER, SIGNUP_NIN_PROVIDER } from './nin-provider.interface';
 import { QoreIdBvnProvider } from './qoreid-bvn.provider';
 import { PassthroughBvnProvider } from './passthrough-bvn.provider';
 import { QoreIdNinProvider } from './qoreid-nin.provider';
@@ -59,6 +59,19 @@ import { TokensModule } from '../tokens/tokens.module';
       },
     },
     {
+      provide: SIGNUP_NIN_PROVIDER,
+      inject: [ConfigService, QoreIdNinProvider, PassthroughBvnProvider],
+      // Unknown KYC_PROVIDER values are rejected by the BVN_PROVIDER factory.
+      useFactory: (
+        configService: ConfigService<AuthConfig, true>,
+        qoreid: QoreIdNinProvider,
+        passthrough: PassthroughBvnProvider,
+      ) =>
+        configService.get('kyc.provider', { infer: true }) === 'passthrough'
+          ? passthrough
+          : qoreid,
+    },
+    {
       provide: NIN_PROVIDER,
       inject: [ConfigService, QoreIdNinProvider],
       useFactory: (
@@ -67,7 +80,7 @@ import { TokensModule } from '../tokens/tokens.module';
       ) => {
         const provider = configService.get('kyc.provider', { infer: true });
         switch (provider) {
-          // 'passthrough' only stubs BVN; NIN keeps using QoreID.
+          // 'passthrough' only stubs sign-up; Tier 3 keeps using QoreID.
           case 'qoreid':
           case 'passthrough':
             return qoreid;
@@ -77,6 +90,6 @@ import { TokensModule } from '../tokens/tokens.module';
       },
     },
   ],
-  exports: [BVN_PROVIDER],
+  exports: [BVN_PROVIDER, SIGNUP_NIN_PROVIDER],
 })
 export class KycModule {}

@@ -1,12 +1,12 @@
 import Decimal from 'decimal.js';
+import type { VerifiedId } from '@app/common';
 import { PaymentProviderKey } from '../wallets/entities/address.entity';
 
-export interface ProviderAccountApplicant {
-  bvn: string;
+export type ProviderAccountApplicant = VerifiedId & {
   dateOfBirth: string; // ISO 'YYYY-MM-DD'; adapters convert to their own format
   firstName: string;
   lastName: string;
-}
+};
 
 export interface ProviderAccount {
   provider: PaymentProviderKey;

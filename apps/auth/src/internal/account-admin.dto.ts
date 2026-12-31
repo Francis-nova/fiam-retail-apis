@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -40,6 +41,11 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+}
+
+export class SetSignupIdDto {
+  @IsIn(['bvn', 'nin'])
+  type: 'bvn' | 'nin';
 }
 
 export class RetryProvisioningDto {

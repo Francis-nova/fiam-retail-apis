@@ -32,6 +32,7 @@ export const ALERT_ACTIONS: Record<string, string> = {
   'posting.approved': 'Manual posting approved',
   'posting.failed': 'Manual posting failed',
   'settings.free_payouts_toggled': 'Free-payouts rule switched on or off',
+  'settings.signup_id_changed': 'Sign-up ID switched between BVN and NIN',
 };
 
 const lagos = () =>

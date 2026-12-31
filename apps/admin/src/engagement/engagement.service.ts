@@ -69,7 +69,7 @@ export class EngagementService {
       >(
         `SELECT u.id, u.email, u.first_name,
                 GREATEST(u.created_at, u.email_verified_at, u.phone_verified_at,
-                         u.bvn_verified_at) AS last_progress_at,
+                         u.bvn_verified_at, u.signup_nin_verified_at) AS last_progress_at,
                 (SELECT max(s.last_seen_at) FROM sessions s
                   WHERE s.user_id = u.id) AS last_seen_at
            FROM users u
